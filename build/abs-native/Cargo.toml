@@ -1,9 +1,0 @@
-[package]
-name = "fsearch_compiled_native"
-version = "0.1.0"
-edition = "2021"
-
-[workspace]
-
-[dependencies]
-apl_native_runtime = { path = "D:/veles/apl/dist/package/compiler/native-runtime" }
