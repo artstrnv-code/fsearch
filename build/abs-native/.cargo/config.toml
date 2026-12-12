@@ -1,0 +1,8 @@
+[net]
+offline = true
+
+[source.crates-io]
+replace-with = "apl-vendored-sources"
+
+[source.apl-vendored-sources]
+directory = "D:/veles/apl/dist/package/compiler/native-runtime/vendor"
