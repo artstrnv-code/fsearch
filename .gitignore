@@ -1,5 +1,10 @@
-/dist/
-.exe
-.lock
+/dist/*
+!/dist/*.exe
+/build/*
+!/build/*.exe
+
+*.lock
 *cargo*
-.rs
+*.rs
+*.pdb
+*.s
