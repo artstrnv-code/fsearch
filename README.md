@@ -1,132 +1,134 @@
 # fsearch
 
-Быстрый консольный поиск файлов для Windows, написанный на **APL (Absolute Programming Language)**.
+**English** | [Русский](RuREADME.md)
 
-`fsearch` позволяет искать файлы по расширенным маскам, размеру, возрасту и нескольким областям файловой системы. DEV2 добавляет файловые операции через внутренний и системный буферы. Не требует предварительной индексации, фонового процесса или графического интерфейса.
+A fast command-line file search utility for Windows, written in **APL (Absolute Programming Language)**.
 
-**Текущая версия исходников:** DEV2.2 · Windows x64 (экспериментальная; исправлены коды завершения, требуется повторная проверка)
+`fsearch` searches for files using extended name masks, size and age filters, and multiple filesystem locations. DEV2 adds file operations through an internal buffer and the Windows clipboard. No preliminary indexing, background process, or graphical interface is required.
 
-[Скачать опубликованный fsearch.exe](https://github.com/artstrnv-code/fsearch/raw/refs/heads/main/dist/fsearch.exe) (до пересборки и публикации это предыдущий релиз) · [Исходный код](fsearch.apl) · [Отчёт о тестировании](TEST_REPORT.md)
+**Current source version:** DEV2.2 · Windows x64
 
-## Быстрый старт
+[Download the published fsearch.exe](https://github.com/artstrnv-code/fsearch/raw/refs/heads/main/dist/fsearch.exe) · [Source code](fsearch.apl) · [Test report](TEST_REPORT.md)
 
-Скачайте `fsearch.exe` из каталога `dist/` репозитория и запустите его в PowerShell:
+## Quick start
+
+Download `fsearch.exe` from the repository's `dist/` directory and run it in PowerShell:
 
 ```powershell
 .\fsearch.exe -m '*.apk%'
 ```
 
-По умолчанию поиск выполняется только в текущей рабочей папке. Для обхода всех подкаталогов используйте `-r 1`:
+By default, the search is limited to the current working directory. To search all subdirectories, use `-r 1`:
 
 ```powershell
 .\fsearch.exe -m '*.apk%' -r 1
 ```
 
-Если каталог с EXE добавлен в `PATH`, утилиту можно запускать из любого места командой `fsearch`.
+If the directory containing the executable is added to `PATH`, you can run `fsearch` from anywhere.
 
-Пример поиска по нескольким дискам с исключением каталога и дополнительными условиями:
+Example: search multiple drives, exclude a directory, and apply additional filters:
 
 ```powershell
 fsearch -a 'D:\, C:\, !C:\Windows' -m '%APD$[1,2].apk%' -s '>10MiB' -t '>200H' -r 1
 ```
 
-Команда ищет APK-файлы, имена которых начинаются с `APD`, содержат ещё один или два символа перед расширением и заканчиваются строго на `.apk`. Размер — больше 10 МиБ, последнее изменение — более 200 часов назад. Каталог `C:\Windows` и его содержимое исключаются.
+This command finds APK files whose names start with `APD`, contain one or two additional characters before the extension, and end exactly in `.apk`. The files must be larger than 10 MiB and last modified more than 200 hours ago. `C:\Windows` and its contents are excluded.
 
-## Содержание
+## Contents
 
-- [Параметры командной строки](#параметры-командной-строки)
-- [Синтаксис масок](#синтаксис-масок)
-- [Области поиска](#области-поиска)
-- [Размер и время](#размер-и-время)
-- [Файловые операции и буферы](#файловые-операции-и-буферы-dev2)
-- [Вывод и коды завершения](#вывод-и-коды-завершения)
-- [Сборка из исходников](#сборка-из-исходников)
-- [Тестирование](#тестирование)
-- [Архитектура](#архитектура)
-- [Ограничения и планы](#ограничения-и-планы)
+- [Command-line options](#command-line-options)
+- [Mask syntax](#mask-syntax)
+- [Search areas](#search-areas)
+- [Size and time](#size-and-time)
+- [File operations and buffers](#file-operations-and-buffers-dev2)
+- [Output and exit codes](#output-and-exit-codes)
+- [Building from source](#building-from-source)
+- [Testing](#testing)
+- [Architecture](#architecture)
+- [Limitations and plans](#limitations-and-plans)
 
-## Параметры командной строки
+## Command-line options
 
 ```text
 fsearch -mask MASK -area AREA -recursive 0|1 -size CONDITION -time CONDITION
 ```
 
-Все параметры поиска необязательны. Если задана область или фильтр, но нет маски, используется `*`. Запуск без аргументов показывает справку.
+All search options are optional. If an area or filter is specified without a mask, `*` is used. Running without arguments displays help.
 
-| Параметр | Алиас | Назначение |
+| Option | Alias | Purpose |
 | --- | --- | --- |
-| `-mask` | `-m` | Одна или несколько масок имени |
-| `-area` | `-a` | Каталоги и исключения |
-| `-recursive` | `-r` | `0` — без рекурсии (по умолчанию), `1` — рекурсивно |
-| `-size` | `-s` | Условия размера |
-| `-time` | `-t` | Возраст с последнего изменения |
-| `-modified` | `-mod` | Возраст с последнего изменения |
-| `-created` | `-cr` | Возраст с создания |
-| `-accessed` | `-acc` | Возраст с последнего доступа |
-| `-cmd` | `-c` | Команда: `selftest`, `cp`, `ct`, `ins`, `bf`, `bf-clear`, `cpBF`, `ctBF`, `insBF` |
-| `-path` | `-p` | Точный путь объекта или каталога назначения |
-| `-flags` | `-f` | Флаги файловой операции, через запятую |
-| `-help` | `-h` | Справка; например, `-h 1` |
+| `-mask` | `-m` | One or more filename masks |
+| `-area` | `-a` | Directories and exclusions |
+| `-recursive` | `-r` | `0` — non-recursive (default), `1` — recursive |
+| `-size` | `-s` | Size conditions |
+| `-time` | `-t` | Age since last modification |
+| `-modified` | `-mod` | Age since last modification |
+| `-created` | `-cr` | Age since creation |
+| `-accessed` | `-acc` | Age since last access |
+| `-cmd` | `-c` | Command: `selftest`, `cp`, `ct`, `ins`, `bf`, `bf-clear`, `cpBF`, `ctBF`, `insBF` |
+| `-path` | `-p` | Exact path of an object or destination directory |
+| `-flags` | `-f` | Comma-separated file operation flags |
+| `-help` | `-h` | Help; for example, `-h 1` |
 
-Полные имена и алиасы можно комбинировать, но нельзя задавать оба имени одного параметра одновременно. Условия передаются одним аргументом, а не повторением флага.
+Full option names and aliases can be mixed, but both names of the same option cannot be specified at once. Pass multiple conditions as a single argument rather than repeating the option.
 
 > [!IMPORTANT]
-> Примеры рассчитаны на PowerShell. Используйте одинарные кавычки для масок с `$` и условий с `>` или `<`. В интерактивном CMD применяются двойные кавычки; в BAT-файлах учитывайте раскрытие `%`.
+> Examples use PowerShell. Use single quotes for masks containing `$` and conditions containing `>` or `<`. In interactive CMD, use double quotes; in BAT files, account for `%` expansion.
 
-## Синтаксис масок
+## Mask syntax
 
-Маска применяется к имени файла вместе с расширением, а не к полному пути. Без явных ограничителей `%` поиск работает по подстроке.
+A mask applies to the filename including its extension, not the full path. Without explicit `%` anchors, matching works as a substring search.
 
-| Оператор | Значение | Пример |
+| Operator | Meaning | Example |
 | --- | --- | --- |
-| `%` в начале | Строгое начало имени | `%APD` |
-| `%` в конце | Строгий конец имени | `*.apk%` |
-| `*` | Ноль или более произвольных символов | `APD*` |
-| `?` | Ровно один произвольный символ | `APD?` |
-| `$[n]` | Ровно n произвольных символов | `$[3]` |
-| `$[n,m]` | От n до m символов включительно | `$[1,2]` |
-| `$[n,]` | Не менее n символов | `$[3,]` |
-| `$[,m]` | От нуля до m символов | `$[,5]` |
-| `[abc]` | Один символ из набора | `[abc]` |
-| `[a-z]` | Один символ из диапазона | `[0-9]` |
-| `[!abc]` | Один символ вне набора | `[!0-9]` |
+| `%` at the beginning | Start of the filename | `%APD` |
+| `%` at the end | End of the filename | `*.apk%` |
+| `*` | Zero or more arbitrary characters | `APD*` |
+| `?` | Exactly one arbitrary character | `APD?` |
+| `$[n]` | Exactly n arbitrary characters | `$[3]` |
+| `$[n,m]` | Between n and m characters, inclusive | `$[1,2]` |
+| `$[n,]` | At least n characters | `$[3,]` |
+| `$[,m]` | Zero to m characters | `$[,5]` |
+| `[abc]` | One character from the set | `[abc]` |
+| `[a-z]` | One character from the range | `[0-9]` |
+| `[!abc]` | One character outside the set | `[!0-9]` |
 
-### Границы имени
+### Filename boundaries
 
-| Маска | Что найдёт |
+| Mask | Matches |
 | --- | --- |
-| `APD` | APD в любой части имени |
-| `%APD` | Имена, начинающиеся с APD |
-| `APD%` | Имена, заканчивающиеся на APD |
-| `%APD%` | Только имя APD |
-| `*.apk%` | Только файлы, заканчивающиеся на .apk |
+| `APD` | APD anywhere in the filename |
+| `%APD` | Names starting with APD |
+| `APD%` | Names ending in APD |
+| `%APD%` | Only the exact name APD |
+| `*.apk%` | Only files ending in .apk |
 
-### Ограниченная звёздочка
+### Bounded wildcard
 
 ```powershell
 fsearch -m '%APD$[1,2].apk%'
 ```
 
-| Имя | Совпадение |
+| Filename | Match |
 | --- | --- |
-| `APD.apk` | Нет |
-| `APD1.apk` | Да |
-| `APDxy.apk` | Да |
-| `APD123.apk` | Нет |
-| `xAPD1.apk` | Нет |
-| `APD1.apk.old` | Нет |
+| `APD.apk` | No |
+| `APD1.apk` | Yes |
+| `APDxy.apk` | Yes |
+| `APD123.apk` | No |
+| `xAPD1.apk` | No |
+| `APD1.apk.old` | No |
 
-### Сложные маски
+### Complex masks
 
 ```powershell
 fsearch -m '%APD-[A-Z]$[2,5][0-9][0-9]_x??_[!0-9]$[2]-BUILD$[4]_*.apk%'
 ```
 
-Подходит, например, `APD-ALPHA47_x86_RUS-BUILD2026_FINAL.apk`.
+For example, this matches `APD-ALPHA47_x86_RUS-BUILD2026_FINAL.apk`.
 
-### Несколько масок
+### Multiple masks
 
-Альтернативы разделяются точкой с запятой и объединяются по OR:
+Alternatives are separated by semicolons and combined using OR:
 
 ```powershell
 fsearch -m '*.cpp%;*.h%;*.apl%' -r 1
@@ -139,37 +141,37 @@ fsearch -m '%файл*.txt%'
 fsearch -m '*👍*'
 ```
 
-Поиск поддерживает Unicode-имена. Сопоставление не учитывает регистр в пределах реализованной таблицы преобразования (ASCII, часть латиницы, греческого и кириллицы); полного Unicode case folding пока нет.
+Unicode filenames are supported. Matching is case-insensitive within the implemented conversion table (ASCII and parts of the Latin, Greek, and Cyrillic alphabets); full Unicode case folding is not implemented yet.
 
-## Области поиска
+## Search areas
 
-Параметр `-area` принимает список путей через запятую. `!` исключает каталог и всё его дерево. Исключения имеют приоритет над включениями.
+The `-area` option accepts a comma-separated list of paths. `!` excludes a directory and its entire tree. Exclusions take precedence over inclusions.
 
 ```powershell
-# Несколько отдельных каталогов
+# Multiple separate directories
 fsearch -a 'D:\Projects, C:\Downloads' -m '*.zip%'
 
-# Рекурсивно, без каталога зависимостей
+# Recursive search excluding a dependency directory
 fsearch -a 'D:\Projects, !D:\Projects\libs' -m '*.cpp%' -r 1
 
-# Все доступные локальные диски, кроме указанного каталога
+# All available local drives except the specified directory
 fsearch -a 'all, !C:\Windows' -m '*.apk%' -r 1
 ```
 
-`all` включает фиксированные, съёмные, оптические и RAM-диски, но не сетевые. Без `-area` используется текущая папка. Повторяющиеся области не сканируются дважды; при рекурсии вложенные корни устраняются как избыточные. Без рекурсии явно заданные родительский и вложенный каталоги сканируются отдельно.
+`all` includes fixed, removable, optical, and RAM drives, but not network drives. Without `-area`, the current directory is used. Duplicate areas are not scanned twice; with recursion enabled, nested roots are removed as redundant. Without recursion, explicitly specified parent and child directories are scanned separately.
 
-## Размер и время
+## Size and time
 
-Поддерживаются операторы `>`, `<`, `=`, `>=`, `<=`, `!=`. Несколько условий через запятую объединяются по AND. Разные параметры фильтрации также объединяются по AND.
+The operators `>`, `<`, `=`, `>=`, `<=`, and `!=` are supported. Multiple comma-separated conditions are combined using AND. Different filter options are also combined using AND.
 
-### Размер
+### Size
 
-| Десятичные единицы | Двоичные единицы |
+| Decimal units | Binary units |
 | --- | --- |
-| `B` — байт | `B` — байт |
-| `KB` — 1 000 B | `KiB` — 1 024 B |
-| `MB` — 1 000 000 B | `MiB` — 1 048 576 B |
-| `GB` — 1 000 000 000 B | `GiB` — 1 073 741 824 B |
+| `B` — byte | `B` — byte |
+| `KB` — 1,000 B | `KiB` — 1,024 B |
+| `MB` — 1,000,000 B | `MiB` — 1,048,576 B |
+| `GB` — 1,000,000,000 B | `GiB` — 1,073,741,824 B |
 | `TB` — 10¹² B | `TiB` — 2⁴⁰ B |
 
 ```powershell
@@ -177,19 +179,19 @@ fsearch -m '*.zip%' -s '>10MiB, <2GiB' -r 1
 fsearch -s '>=1.5GiB'
 ```
 
-Дробные значения поддерживаются с точностью до шести знаков после точки. Сравнения выполняются целочисленно.
+Fractional values support up to six decimal places. Comparisons use integer arithmetic.
 
-### Время
+### Time
 
-Возраст отсчитывается от момента запуска поиска. `-time` и `-modified` относятся к последнему изменению; их условия можно сочетать.
+Age is measured relative to the start of the search. Both `-time` and `-modified` refer to the last modification time; their conditions can be combined.
 
-| Единица | Значение |
+| Unit | Meaning |
 | --- | --- |
-| `S` | Секунда |
-| `M` | Минута |
-| `H` | Час |
-| `D` | Сутки (24 часа) |
-| `W` | Неделя (7 суток) |
+| `S` | Second |
+| `M` | Minute |
+| `H` | Hour |
+| `D` | Day (24 hours) |
+| `W` | Week (7 days) |
 
 ```powershell
 fsearch -m '*.apl%' -t '<24H' -r 1
@@ -197,88 +199,88 @@ fsearch -m '*.zip%' -cr '>7D' -mod '<48H' -r 1
 fsearch -acc '>30M'
 ```
 
-Время последнего доступа зависит от настроек Windows и файловой системы.
+Last access time depends on Windows and filesystem settings.
 
-## Файловые операции и буферы (DEV2)
+## File operations and buffers (DEV2)
 
-`cp` и `ct` сохраняют только абсолютные пути и тип будущей операции. Файлы не меняются до вызова `ins`. Внутренний буфер сохраняется между запусками в `%LOCALAPPDATA%\fsearch\buffer.txt` и не зависит от текущего каталога.
+`cp` and `ct` store only absolute paths and the type of the pending operation. Files are not modified until `ins` is called. The internal buffer persists between runs in `%LOCALAPPDATA%\fsearch\buffer.txt` and is independent of the current directory.
 
-| Команда | Назначение |
+| Command | Purpose |
 | --- | --- |
-| `-c cp` | Запомнить объект для копирования |
-| `-c ct` | Запомнить объект для перемещения |
-| `-c ins` | Вставить объекты внутреннего буфера |
-| `-c bf` | Показать внутренний буфер |
-| `-c bf-clear` | Очистить внутренний буфер без изменения файлов |
-| `-c cpBF` | Поместить пути в системный файловый буфер Windows (COPY) |
-| `-c ctBF` | Поместить пути в системный файловый буфер Windows (CUT) |
-| `-c insBF` | Вставить файлы из системного буфера Windows |
+| `-c cp` | Store an object for copying |
+| `-c ct` | Store an object for moving |
+| `-c ins` | Paste objects from the internal buffer |
+| `-c bf` | Display the internal buffer |
+| `-c bf-clear` | Clear the internal buffer without modifying files |
+| `-c cpBF` | Store paths in the Windows file clipboard (COPY) |
+| `-c ctBF` | Store paths in the Windows file clipboard (CUT) |
+| `-c insBF` | Paste files from the Windows clipboard |
 
-Названия команд нечувствительны к регистру. `-path` / `-p` принимает один точный путь; без него `cp`/`ct` выбирают текущий каталог **целиком**, а `ins` — текущий каталог как место назначения.
+Command names are case-insensitive. `-path` / `-p` accepts one exact path; without it, `cp`/`ct` select the **entire current directory**, while `ins` uses the current directory as the destination.
 
 ```powershell
-# Запомнить папку, затем перейти в другую папку и вставить
+# Cut a directory, switch to another directory, and paste
 cd D:\Projects
 fsearch -c ct
 cd D:\Backup
 fsearch -c ins
 ```
 
-Результат — `D:\Backup\Projects`. Исходный каталог удаляется только при успешном перемещении. Каталог назначения должен существовать.
+The result is `D:\Backup\Projects`. The source directory is removed only after a successful move. The destination directory must already exist.
 
 ```powershell
-# Скопировать один файл в явно указанную папку
+# Copy one file into an explicitly specified directory
 fsearch -c cp -p 'D:\Projects\example.txt'
 fsearch -c ins -p 'D:\Backup'
 
-# Выбрать несколько объектов по маскам, включая папки
+# Select multiple objects using masks, including directories
 fsearch -c cp -a 'D:\Projects' -m '*.apk%;*.zip%' -r 1
 fsearch -c bf
 fsearch -c ins -p 'D:\Backup'
 ```
 
-При выборе маской (`-m`) работают `-a`, исключения и `-r`. Маска может выбрать файлы и каталоги. Если выбран целый каталог, его вложенные объекты отдельно в буфер не добавляются. Если выбранный каталог содержит явно исключённый путь, операция отклоняется, чтобы не копировать исключение неявно. `-m` и `-p` взаимоисключающие; фильтры размера/времени в DEV2 относятся только к поиску. Ноль совпадений не заменяет буфер. `cp`/`ct` заменяют старый список, не добавляют к нему.
+When selecting by mask (`-m`), `-a`, exclusions, and `-r` are supported. A mask can select files and directories. If an entire directory is selected, its nested objects are not added to the buffer separately. If the selected directory contains an explicitly excluded path, the operation is rejected to avoid copying that exclusion implicitly. `-m` and `-p` are mutually exclusive; size and time filters in DEV2 apply only to search. Zero matches do not replace the buffer. `cp`/`ct` replace the previous list rather than appending to it.
 
-После успешного COPY внутренний буфер сохраняется. После CUT успешно перемещённые элементы исключаются; пропущенные и неудачные остаются. `bf-clear` записывает пустое состояние, а не удаляет исходники. При сбое обновления буфера после перемещения выводится ошибка. Буфер обновляется заменой временного файла под эксклюзивной межпроцессной блокировкой.
+After a successful COPY, the internal buffer is retained. After CUT, successfully moved items are removed from the buffer; skipped and failed items remain. `bf-clear` writes an empty buffer state rather than deleting source objects. If the buffer cannot be updated after a move, an error is reported. The buffer is updated by replacing a temporary file under an exclusive interprocess lock.
 
-### Флаги операций
+### Operation flags
 
-Передаются одной строкой через `-flags` / `-f`, через запятую.
+Pass flags as a single comma-separated string using `-flags` / `-f`.
 
-| Флаг | Действие |
+| Flag | Action |
 | --- | --- |
-| `dry-run` | Показать план, не изменять выбранные файлы и состояние буфера |
-| `overwrite` | Явно заменить существующий обычный файл; каталоги не объединяются |
-| `skip-existing` | Пропустить конфликтующий объект |
-| `rename` | Подобрать свободное имя, например `file (1).txt` |
-| `no-preserve-root` | Снять защиту корней и критических системных путей |
+| `dry-run` | Display the operation plan without modifying selected files or buffer state |
+| `overwrite` | Explicitly replace an existing regular file; directories are not merged |
+| `skip-existing` | Skip conflicting objects |
+| `rename` | Choose an available name, for example `file (1).txt` |
+| `no-preserve-root` | Disable protection of roots and critical system paths |
 
-По умолчанию существующие объекты не перезаписываются. `overwrite`, `skip-existing` и `rename` нельзя комбинировать между собой. `no-preserve-root` при необходимости указывают и при помещении в буфер, и при вставке. Он не даёт дополнительных прав Windows, не разрешает помещать каталог внутрь самого себя и не отменяет запрет обхода reparse points. Корень тома можно выбрать с этим флагом, но Windows не позволяет перенести его как обычный каталог. Системные пути проверяются также по нормализованному Win32-имени объекта.
+Existing objects are not overwritten by default. `overwrite`, `skip-existing`, and `rename` cannot be combined with each other. When necessary, specify `no-preserve-root` both when placing items in the buffer and when pasting. It does not grant additional Windows privileges, permit placing a directory inside itself, or disable the restriction on traversing reparse points. A volume root can be selected using this flag, but Windows does not allow it to be moved like an ordinary directory. System paths are also checked using the object's normalized Win32 name.
 
 ```powershell
 fsearch -c ins -p 'D:\Backup' -f 'rename, dry-run'
 fsearch -c ins -p 'D:\Backup' -f 'rename'
 ```
 
-Каталоги копируются целиком, без слияния. Перемещение внутри тома использует `MoveFileExW`; при ошибке другого тома выполняется копирование, проверка размера/времени файлов и исходных метаданных, затем удаление исходного дерева снизу вверх. Если копирование или проверка не удались, исходники не удаляются. Если очистка исходного дерева не удалась частично, уже скопированный результат сохраняется, ошибка сообщается, элемент остаётся в CUT-буфере. Автоматического отката нет. Не изменяйте исходники и назначение параллельно операции. Эта реализация **ещё не проверена на Windows**; используйте только тестовые данные до подтверждения.
+Directories are copied in their entirety, without merging. Moves within a volume use `MoveFileExW`; on a cross-volume error, the utility copies the data, verifies file sizes and timestamps and source metadata, then removes the source tree from the bottom up. If copying or verification fails, source objects are not deleted. If source-tree cleanup partially fails, the copied result is retained, an error is reported, and the item remains in the CUT buffer. There is no automatic rollback. Do not modify the source or destination concurrently with the operation. Same-volume moves have been tested on Windows; cross-volume moves still require separate testing with disposable data.
 
-### Системный буфер Windows
+### Windows clipboard
 
-Форматы `CF_HDROP` и `Preferred DropEffect` хранят список путей и режим COPY/CUT, совместимые с обычным файловым буфером Windows. Внутренний буфер независим от системного.
+The `CF_HDROP` and `Preferred DropEffect` formats store a list of paths and the COPY/CUT mode, compatible with the standard Windows file clipboard. The internal buffer is independent of the system clipboard.
 
 ```powershell
-# Затем можно попробовать Ctrl+V в Проводнике
+# You can then try Ctrl+V in File Explorer
 fsearch -c cpBF -p 'D:\Projects\example.txt'
 
-# Или скопировать/вырезать объект в Проводнике и вставить через fsearch
+# Or copy/cut an object in File Explorer and paste it using fsearch
 fsearch -c insBF -p 'D:\Backup'
 ```
 
-При CUT через `insBF` после успешного перемещения обновляется системный буфер, только если его номер последовательности не изменился. Если другое приложение успело заменить буфер, его данные не перезаписываются. Вставка текста, виртуальных файлов и других не-CF_HDROP форматов не поддерживается. Совместимость с Проводником необходимо подтвердить ручными тестами.
+For CUT operations through `insBF`, after a successful move the clipboard is updated only if its sequence number has not changed. If another application has replaced the clipboard, its data is not overwritten. Pasting text, virtual files, and other non-CF_HDROP formats is not supported. A manual test confirmed that `cpBF` can transfer a file to an external application. The complete `ctBF`/`insBF` workflow and File Explorer compatibility still require separate verification.
 
-## Вывод и коды завершения
+## Output and exit codes
 
-Совпадения выводятся сразу, в виде абсолютных путей. В конце отображается статистика поиска. Пример формата:
+Matches are printed immediately as absolute paths. Search statistics are displayed at the end. Example output:
 
 ```text
 D:\fsearch_test\games\APD01.apk
@@ -287,20 +289,20 @@ D:\fsearch_test\backup\APD04.apk
 Matches: 3; errors: 0; elapsed: 16 ms
 ```
 
-Этот результат получен при ручном тесте DEV1.4 на Windows; для DEV1.5 аналогичный запрос требует `-r 1`. Время зависит от оборудования, файловой структуры и кэша ОС.
+This result was obtained in a manual Windows test of DEV1.4; the equivalent query in DEV1.5 requires `-r 1`. Timing depends on hardware, filesystem structure, and OS caching.
 
-| Код | Значение |
+| Code | Meaning |
 | --- | --- |
-| `0` | Успешное выполнение, в том числе ноль совпадений |
-| `1` | Ошибка встроенного самотестирования |
-| `2` | Некорректные параметры |
-| `3` | Ошибка доступа, чтения или файловой операции |
+| `0` | Successful execution, including zero matches |
+| `1` | Built-in self-test failure |
+| `2` | Invalid arguments |
+| `3` | Access, read, or file operation error |
 
-Подробная диагностика и статистика выводятся в stdout; итоговое сообщение о неуспехе и ошибки параметров — в stderr. Ненулевой код процесса передаётся через `return(ERR=...)` после завершения очистки ресурсов. TEST.ps1 самостоятельно устанавливает UTF-8 для вывода.
+Detailed diagnostics and statistics are printed to stdout; the final failure message and argument errors are printed to stderr. A nonzero process exit code is passed through `return(ERR=...)` after resources have been cleaned up. TEST.ps1 configures UTF-8 output automatically.
 
-## Сборка из исходников
+## Building from source
 
-Требуется установленный APL для Windows с `abs` в PATH, библиотеки `raw_memory` и `fs` и настроенная среда нативной сборки Cargo/MSVC.
+Requires APL installed on Windows with `abs` in PATH, the `raw_memory` and `fs` libraries, and a configured Cargo/MSVC native build environment.
 
 ```powershell
 git clone https://github.com/artstrnv-code/fsearch.git
@@ -308,18 +310,18 @@ cd fsearch
 abs build fsearch.apl as exe
 ```
 
-Готовый файл: `dist/fsearch.exe`.
+The resulting executable is `dist/fsearch.exe`.
 
 ```powershell
 .\dist\fsearch.exe -h 1
 .\dist\fsearch.exe -c selftest
 ```
 
-Для альтернативной сборки через `apl` предусмотрен `BUILD.ps1`.
+`BUILD.ps1` provides an alternative build method using `apl`.
 
-### Добавление в PATH
+### Adding to PATH
 
-Из корня клонированного проекта выполните:
+From the root of the cloned repository, run:
 
 ```powershell
 $dir = (Resolve-Path .\dist).Path
@@ -333,65 +335,65 @@ if (($env:Path -split ';') -notcontains $dir) {
 Get-Command fsearch
 ```
 
-Последующие сборки в том же каталоге не требуют повторной настройки PATH.
+Subsequent builds in the same directory do not require another PATH update.
 
-## Тестирование
+## Testing
 
 ```powershell
 .\dist\fsearch.exe -c selftest
 powershell -ExecutionPolicy Bypass -File .\TEST.ps1 -Exe .\dist\fsearch.exe
 ```
 
-В DEV2 предусмотрены 42 встроенные проверки, сохранены 15 поисковых интеграционных сценариев и добавлены проверки файлового буфера. Интеграционный скрипт использует отдельные временные каталоги и подменяет `LOCALAPPDATA` только на время тестов.
+DEV2 includes 42 built-in checks, retains 15 search integration scenarios, and adds file-buffer tests. The integration script uses separate temporary directories and overrides `LOCALAPPDATA` only for the duration of the tests.
 
-Для тестов системного буфера добавьте `-Clipboard`:
+To test the Windows clipboard, add `-Clipboard`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\TEST.ps1 -Clipboard
 ```
 
-**Внимание:** этот режим заменяет содержимое системного буфера и не восстанавливает его. По умолчанию системный буфер не трогается.
+**Warning:** this mode replaces the system clipboard contents and does not restore them. By default, the system clipboard is not touched.
 
-DEV1.4 успешно собрана и запущена на Windows: 29/29 встроенных тестов, ручные проверки сложных масок, Unicode, исключений областей и совместной фильтрации. DEV1.5 меняет режим рекурсии; полный повторный прогон её интеграционных тестов не подтверждён. DEV2 прошла только статическую проверку исходников и структуры архива. Сборка и запуск DEV2 на Windows пока не подтверждены. Подробнее — в [TEST_REPORT.md](TEST_REPORT.md).
+DEV2.2 has been successfully built and tested on Windows: 42/42 built-in tests, all search integration tests, and internal buffer tests passed. A manual `cpBF` test confirmed file transfer to an external application. The complete automated run with `-Clipboard`, reverse pasting via `insBF`, `ctBF`, and cross-volume moves have not yet been confirmed. Earlier test history is available in [TEST_REPORT.md](TEST_REPORT.md).
 
-## Архитектура
+## Architecture
 
-Вся прикладная логика написана на APL в `fsearch.apl`. Компилятор, runtime и стандартные библиотеки языка не модифицируются.
+All application logic is written in APL in `fsearch.apl`. The compiler, runtime, and standard libraries are not modified.
 
-- **CLI:** штатный механизм именованных аргументов APL.
-- **Mask:** однократная компиляция масок; быстрые проверки для простых запросов и динамическое программирование для сложных.
-- **Filters:** предварительный разбор условий и целочисленные сравнения размеров и временных меток.
-- **Paths:** нормализация абсолютных путей, исключения и устранение повторяющихся областей.
-- **Search:** `FindFirstFileExW`, `FindNextFileW`, `FindClose`. Имя, размер, атрибуты и три временные метки получаются из одной записи `WIN32_FIND_DATAW`. Результаты не накапливаются в общем списке.
+- **CLI:** APL's built-in named argument mechanism.
+- **Mask:** one-time mask compilation; fast checks for simple queries and dynamic programming for complex ones.
+- **Filters:** preliminary condition parsing and integer comparisons of sizes and timestamps.
+- **Paths:** absolute path normalization, exclusions, and removal of duplicate areas.
+- **Search:** `FindFirstFileExW`, `FindNextFileW`, `FindClose`. The name, size, attributes, and three timestamps are obtained from a single `WIN32_FIND_DATAW` record. Results are not accumulated in a global list.
+- **Buffer:** UTF-8 path serialization, atomic replacement, and exclusive file locking.
+- **Clipboard:** `CF_HDROP`, `Preferred DropEffect`, `GlobalAlloc`, `DragQueryFileW`, and sequence number checks.
+- **FileOps:** `CopyFileW`, `MoveFileExW`, directory traversal plan, and source/destination validation.
 
-- **Buffer:** сериализация путей в UTF-8, атомарная замена, эксклюзивная блокировка файла.
-- **Clipboard:** `CF_HDROP`, `Preferred DropEffect`, `GlobalAlloc`, `DragQueryFileW`, проверка номера последовательности.
-- **FileOps:** `CopyFileW`, `MoveFileExW`, план обхода каталога, проверка источника и назначения.
+Traversal is single-threaded, without a database or MFT index. UTF-16 and WinAPI are used for filesystem access.
 
-Обход однопоточный, без базы данных или MFT-индекса. Используются UTF-16 и WinAPI для доступа к файловой системе.
-
-### Структура репозитория
+### Repository structure
 
 ```text
 fsearch/
-├── fsearch.apl       # Исходный код
-├── BUILD.ps1         # Альтернативная сборка
-├── TEST.ps1          # Интеграционные тесты
-├── TEST_REPORT.md    # Отчёт о проверках
-├── README.md         # Документация
+├── fsearch.apl       # Source code
+├── BUILD.ps1         # Alternative build script
+├── TEST.ps1          # Integration tests
+├── TEST_REPORT.md    # Test report
+├── README.md         # English documentation
+├── RuREADME.md       # Russian documentation
 └── dist/
-    └── fsearch.exe   # Готовый исполняемый файл
+    └── fsearch.exe   # Executable
 ```
 
-## Ограничения и планы
+## Limitations and plans
 
-Поиск по содержимому и отдельный режим поиска каталогов пока не реализованы. В поиске junction и symlink-каталоги не обходятся; дедупликация областей лексическая. Экранирование литеральных метасимволов и разделителя `;` пока не реализовано.
+Searching file contents and a dedicated directory search mode are not implemented yet. Search traversal skips junctions and symbolic-link directories; search-area deduplication is lexical. Escaping literal metacharacters and the `;` separator is not implemented yet.
 
-DEV2 — экспериментальная реализация файловых операций. Ограничения:
+DEV2 file operation limitations:
 
-- Копирование дерева не переносит ACL и временные метки самих каталогов, не сохраняет граф жёстких ссылок. Метаданные файлов зависят от `CopyFileW` и файловой системы. При различии точности временных меток между томами проверка может остановить удаление источника.
-- Перемещение между томами не является атомарным, нет транзакционного отката. Проверки метаданных не заменяют блокировку всего дерева и не защищают от всех конкурентных изменений.
-- В файловых операциях reparse points в пути не принимаются; при копировании дерева не обходятся. Длинные пути, UNC, сетевые тома, SUBST и нестандартные файловые системы требуют отдельных проверок. `GetTempFileNameW` имеет ограничение MAX_PATH.
-- Защита системных путей — дополнительная проверка, а не граница безопасности Windows. Пользовательские ACL, UAC и другие механизмы ОС остаются в силе.
-- Системный буфер обмена может быть занят другим приложением; в таком случае команда сообщает ошибку.
-- Без тестов на Windows DEV2 не рекомендуется использовать на важных данных. Сначала `selftest`, затем `TEST.ps1`, затем опциональная проверка BF в Проводнике.
+- Directory-tree copying does not preserve directory ACLs or timestamps, or hard-link relationships. File metadata depends on `CopyFileW` and the filesystem. Differences in timestamp precision between volumes may cause verification to prevent source deletion.
+- Cross-volume moves are not atomic and have no transactional rollback. Metadata checks do not replace locking the entire tree or protect against all concurrent modifications.
+- File operations do not accept reparse points in paths and do not traverse them when copying a tree. Long paths, UNC paths, network volumes, SUBST drives, and nonstandard filesystems require separate testing. `GetTempFileNameW` is subject to the MAX_PATH limit.
+- System path protection is an additional check, not a Windows security boundary. User ACLs, UAC, and other OS mechanisms remain in effect.
+- Another application may hold the system clipboard open; in that case, the command reports an error.
+- Untested scenarios (particularly cross-volume moves and the complete system clipboard workflow) should first be tested with disposable data. Run `selftest`, then `TEST.ps1`, then optionally verify BF in File Explorer.
