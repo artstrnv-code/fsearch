@@ -1,5 +1,4 @@
-/dist/*
-!/dist/*.exe
+
 /build/*
 !/build/*.exe
 

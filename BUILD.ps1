@@ -19,7 +19,9 @@ $entry = $lines | Where-Object { $_ -match '^executable: ' } | Select-Object -La
 if (-not $entry) { throw 'Compiler did not report an executable path.' }
 $exe = $entry -replace '^executable: ', ''
 if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing executable: $exe" }
-$target = Join-Path $PSScriptRoot 'fsearch.exe'
+$dist = Join-Path $PSScriptRoot 'dist'
+[void][IO.Directory]::CreateDirectory($dist)
+$target = Join-Path $dist 'fsearch.exe'
 Copy-Item -LiteralPath $exe -Destination $target -Force
 & $target -c selftest
 if ($LASTEXITCODE -ne 0) { throw 'fsearch self-test failed.' }
